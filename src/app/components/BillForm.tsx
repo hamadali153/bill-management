@@ -87,14 +87,23 @@ interface BillFormProps {
   isEditing?: boolean
 }
 
+interface Shortcut {
+  id: string
+  name: string
+  amount: number
+}
+
 export default function BillForm({ onSubmit, initialData, isEditing = false }: BillFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [pendingData, setPendingData] = useState<BillFormData | null>(null)
   const [consumers, setConsumers] = useState<Consumer[]>([])
+  const [mealTypeKey, setMealTypeKey] = useState(0)
+  const [shortcuts, setShortcuts] = useState<Shortcut[]>([])
 
   const form = useForm<BillFormData>({
     resolver: zodResolver(billSchema),
+    mode: 'onChange',
     defaultValues: initialData
       ? {
           consumerId: initialData.consumerId || initialData.consumer?.id || '',
@@ -125,6 +134,26 @@ export default function BillForm({ onSubmit, initialData, isEditing = false }: B
     }
 
     fetchConsumers()
+  }, [])
+
+  // Fetch shortcuts on component mount
+  useEffect(() => {
+    const fetchShortcuts = async () => {
+      try {
+        const response = await fetch('/api/shortcuts')
+        if (response.ok) {
+          const contentType = response.headers.get('content-type')
+          if (contentType && contentType.includes('application/json')) {
+            const data = await response.json()
+            setShortcuts(data)
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching shortcuts:', error)
+      }
+    }
+
+    fetchShortcuts()
   }, [])
 
   const handleFormSubmit = (data: BillFormData) => {
@@ -163,7 +192,14 @@ export default function BillForm({ onSubmit, initialData, isEditing = false }: B
 
       // Reset form if adding new bill
       if (!isEditing) {
-        form.reset()
+        form.reset({
+          consumerId: '',
+          mealType: undefined,
+          amount: '',
+          date: new Date(),
+        })
+        // Force mealType Select to remount and clear
+        setMealTypeKey(prev => prev + 1)
       }
 
       onSubmit()
@@ -195,7 +231,7 @@ export default function BillForm({ onSubmit, initialData, isEditing = false }: B
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Consumer</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value || ''}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select consumer" />
@@ -220,9 +256,18 @@ export default function BillForm({ onSubmit, initialData, isEditing = false }: B
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Meal Type</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select 
+                    key={mealTypeKey}
+                    onValueChange={(value) => {
+                      const mealValue = value as 'BREAKFAST' | 'LUNCH' | 'DINNER'
+                      field.onChange(mealValue)
+                      // Clear any validation errors immediately
+                      form.clearErrors('mealType')
+                    }} 
+                    value={field.value}
+                  >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className={form.formState.errors.mealType ? 'border-red-500' : ''}>
                         <SelectValue placeholder="Select meal type" />
                       </SelectTrigger>
                     </FormControl>
@@ -253,6 +298,29 @@ export default function BillForm({ onSubmit, initialData, isEditing = false }: B
                       {...field}
                     />
                   </FormControl>
+                  {shortcuts.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm text-muted-foreground mb-2">Quick shortcuts:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {shortcuts.map((shortcut) => (
+                          <Button
+                            key={shortcut.id}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              form.setValue('amount', shortcut.amount.toString(), {
+                                shouldValidate: true,
+                              })
+                            }}
+                            className="text-xs"
+                          >
+                            {shortcut.name} - RS {shortcut.amount.toFixed(2)}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

@@ -11,6 +11,7 @@ import BillsList from './components/BillsList'
 import Dashboard from './components/Dashboard'
 import ExportSection from './components/ExportSection'
 import ConsumerList from './components/ConsumerList'
+import ShortcutsManager from './components/ShortcutsManager'
 
 export default function Home() {
   const [refreshKey, setRefreshKey] = useState(0)
@@ -88,6 +89,7 @@ export default function Home() {
 
         <TabsContent value="consumers" className="space-y-4">
           <ConsumerList key={refreshKey} />
+          <ShortcutsManager />
         </TabsContent>
 
         <TabsContent value="export" className="space-y-4">

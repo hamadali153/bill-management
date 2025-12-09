@@ -27,9 +27,15 @@ export async function GET(request: NextRequest) {
       const [startYear, startMonth, startDay] = startDate.split('-').map(Number)
       const [endYear, endMonth, endDay] = endDate.split('-').map(Number)
       
+      // Create dates at start and end of day to ensure inclusive range
+      const start = new Date(startYear, startMonth - 1, startDay)
+      const end = new Date(endYear, endMonth - 1, endDay)
+      // Set end date to end of day (23:59:59) to include the entire end date
+      end.setHours(23, 59, 59, 999)
+      
       where.date = {
-        gte: new Date(startYear, startMonth - 1, startDay),
-        lte: new Date(endYear, endMonth - 1, endDay)
+        gte: start,
+        lte: end
       }
     }
 

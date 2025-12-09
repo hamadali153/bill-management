@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { format } from 'date-fns'
+import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns'
 import { Edit, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -73,6 +73,7 @@ export default function BillsList() {
   const [loading, setLoading] = useState(true)
   const [selectedConsumer, setSelectedConsumer] = useState('all')
   const [selectedMealType, setSelectedMealType] = useState('all')
+  const [selectedMonth, setSelectedMonth] = useState('this-month')
   const [editingBill, setEditingBill] = useState<Bill | null>(null)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
 
@@ -94,6 +95,29 @@ export default function BillsList() {
       if (selectedConsumer !== 'all') params.append('consumerName', selectedConsumer)
       if (selectedMealType !== 'all') params.append('mealType', selectedMealType)
 
+      // Add date range based on selected month filter
+      if (selectedMonth !== 'all') {
+        const now = new Date()
+        let startDate: Date
+        let endDate: Date
+
+        if (selectedMonth === 'this-month') {
+          startDate = startOfMonth(now)
+          endDate = endOfMonth(now)
+        } else if (selectedMonth === 'last-month') {
+          const lastMonth = subMonths(now, 1)
+          startDate = startOfMonth(lastMonth)
+          endDate = endOfMonth(lastMonth)
+        } else {
+          // Fallback to this month
+          startDate = startOfMonth(now)
+          endDate = endOfMonth(now)
+        }
+
+        params.append('startDate', format(startDate, 'yyyy-MM-dd'))
+        params.append('endDate', format(endDate, 'yyyy-MM-dd'))
+      }
+
       const response = await fetch(`/api/bills?${params.toString()}`)
       if (!response.ok) throw new Error('Failed to fetch bills')
 
@@ -105,7 +129,7 @@ export default function BillsList() {
     } finally {
       setLoading(false)
     }
-  }, [selectedConsumer, selectedMealType])
+  }, [selectedConsumer, selectedMealType, selectedMonth])
 
   useEffect(() => {
     fetchConsumers()
@@ -155,6 +179,17 @@ export default function BillsList() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-2 md:space-y-0">
           <CardTitle>Bills History</CardTitle>
           <div className="flex flex-col sm:flex-row gap-2">
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-full sm:w-40">
+                <SelectValue placeholder="Filter by month" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="this-month">This Month</SelectItem>
+                <SelectItem value="last-month">Last Month</SelectItem>
+                <SelectItem value="all">All Time</SelectItem>
+              </SelectContent>
+            </Select>
+
             <Select value={selectedConsumer} onValueChange={setSelectedConsumer}>
               <SelectTrigger className="w-full sm:w-40">
                 <SelectValue placeholder="Filter by consumer" />
