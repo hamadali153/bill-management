@@ -90,6 +90,7 @@ export default function BillsList() {
   }
 
   const fetchBills = useCallback(async () => {
+    setLoading(true)
     try {
       const params = new URLSearchParams()
       if (selectedConsumer !== 'all') params.append('consumerName', selectedConsumer)
@@ -229,7 +230,7 @@ export default function BillsList() {
       <CardContent>
         {filteredBills.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
-            No bills found. {selectedConsumer !== 'all' || selectedMealType !== 'all' ? 'Try adjusting your filters.' : 'Add your first bill!'}
+            No bills found. {selectedConsumer !== 'all' || selectedMealType !== 'all' || selectedMonth !== 'all' ? 'Try adjusting your filters.' : 'Add your first bill!'}
           </div>
         ) : (
           <div className="rounded-md border">

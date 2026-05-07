@@ -64,6 +64,7 @@ export default function Dashboard() {
   }
 
   const fetchSummary = useCallback(async () => {
+    setLoading(true)
     try {
       const params = new URLSearchParams()
       params.append('period', selectedPeriod)
@@ -75,8 +76,8 @@ export default function Dashboard() {
         if (!dateRange?.from || !dateRange?.to) {
           return
         }
-        params.append('startDate', dateRange.from.toISOString())
-        params.append('endDate', dateRange.to.toISOString())
+        params.append('startDate', format(dateRange.from, 'yyyy-MM-dd'))
+        params.append('endDate', format(dateRange.to, 'yyyy-MM-dd'))
       }
 
       const response = await fetch(`/api/bills/summary?${params.toString()}`)
@@ -187,7 +188,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold">RS {summaryData.grandTotal.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground">
-              {selectedPeriod === 'weekly' ? 'This week' : 'This month'}
+              {({ weekly: 'This week', monthly: 'This month', all: 'All time', custom: 'Custom range' } as Record<string, string>)[selectedPeriod] ?? 'This month'}
             </p>
           </CardContent>
         </Card>

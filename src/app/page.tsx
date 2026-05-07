@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { LogOut } from 'lucide-react'
 import BillForm from './components/BillForm'
@@ -48,11 +47,7 @@ export default function Home() {
             Logout
           </Button>
         </div>
-        <div className="flex justify-center gap-2">
-          <Badge variant="secondary">Hamad</Badge>
-          <Badge variant="secondary">Muneer</Badge>
-          <Badge variant="secondary">Ameer</Badge>
-        </div>
+
       </div>
 
       {/* Main Content */}

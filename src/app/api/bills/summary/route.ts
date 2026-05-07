@@ -11,12 +11,19 @@ export async function GET(request: NextRequest) {
     const endDateParam = searchParams.get('endDate')
 
     const effectiveEnd = endDateParam ? new Date(endDateParam) : new Date()
+    // Use UTC date parts to avoid local-timezone shifting DATE column values by one day
+    const endY = effectiveEnd.getUTCFullYear()
+    const endM = effectiveEnd.getUTCMonth()
+    const endD = effectiveEnd.getUTCDate()
     let startDate: Date | null = null
 
     if (period === 'weekly') {
-      startDate = new Date(effectiveEnd.getTime() - 7 * 24 * 60 * 60 * 1000)
+      // Start of current week (Monday) in UTC
+      const day = effectiveEnd.getUTCDay() // 0=Sun, 1=Mon, ...
+      const daysFromMonday = (day + 6) % 7
+      startDate = new Date(Date.UTC(endY, endM, endD - daysFromMonday))
     } else if (period === 'monthly') {
-      startDate = new Date(effectiveEnd.getFullYear(), effectiveEnd.getMonth(), 1)
+      startDate = new Date(Date.UTC(endY, endM, 1))
     } else if (period === 'custom') {
       startDate = startDateParam ? new Date(startDateParam) : null
     } else if (period === 'all') {
@@ -24,9 +31,8 @@ export async function GET(request: NextRequest) {
     }
 
     const where: Prisma.BillWhereInput = {}
-    // Make the upper bound exclusive to avoid timezone off-by-one-day issues
-    const endExclusive = new Date(effectiveEnd)
-    endExclusive.setDate(endExclusive.getDate() + 1)
+    // Exclusive upper bound: one day after effectiveEnd (UTC) so lt covers the full end day
+    const endExclusive = new Date(Date.UTC(endY, endM, endD + 1))
     if (startDate) {
       where.date = {
         gte: startDate,

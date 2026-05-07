@@ -69,7 +69,7 @@ export async function PUT(
         consumerId,
         mealType: mealType as MealType,
         amount: parseFloat(amount),
-        date: new Date(date)
+        date: new Date(date + 'T12:00:00Z')
       },
       include: {
         consumer: true

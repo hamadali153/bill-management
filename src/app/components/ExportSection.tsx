@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subWeeks, subMonths } from 'date-fns'
 import { FileText, FileSpreadsheet, Calendar as CalendarIcon } from 'lucide-react'
 import * as Papa from 'papaparse'
@@ -63,9 +63,7 @@ export default function ExportSection() {
   const [dateRangeType, setDateRangeType] = useState<'all' | 'today' | 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom'>('all')
   const [consumers, setConsumers] = useState<Consumer[]>([])
 
-  // Load consumers from API to match exact names used in DB
-  // so filtering by consumer returns results
-  if (typeof window !== 'undefined' && consumers.length === 0) {
+  useEffect(() => {
     fetch('/api/consumers')
       .then((r) => r.ok ? r.json() : [])
       .then((data: unknown) => {
@@ -73,7 +71,7 @@ export default function ExportSection() {
         setConsumers(list.map((c) => ({ id: asString(c.id), name: asString(c.name) })))
       })
       .catch(() => {})
-  }
+  }, [])
 
   const applyPresetRange = (preset: typeof dateRangeType) => {
     const today = new Date()
@@ -177,6 +175,10 @@ export default function ExportSection() {
   }
 
   const exportToCSV = async () => {
+    if (startDate && endDate && startDate > endDate) {
+      alert('Start date must be before end date')
+      return
+    }
     setIsExporting(true)
     try {
       const bills = await fetchBillsForExport()
@@ -243,6 +245,10 @@ export default function ExportSection() {
   }
 
   const exportToPDF = async () => {
+    if (startDate && endDate && startDate > endDate) {
+      alert('Start date must be before end date')
+      return
+    }
     setIsExporting(true)
     try {
       const bills = await fetchBillsForExport()

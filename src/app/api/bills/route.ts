@@ -22,21 +22,20 @@ export async function GET(request: NextRequest) {
       where.mealType = mealType as MealType
     }
 
-    if (startDate && endDate) {
-      // Parse date strings and create proper date objects
-      const [startYear, startMonth, startDay] = startDate.split('-').map(Number)
-      const [endYear, endMonth, endDay] = endDate.split('-').map(Number)
-      
-      // Create dates at start and end of day to ensure inclusive range
-      const start = new Date(startYear, startMonth - 1, startDay)
-      const end = new Date(endYear, endMonth - 1, endDay)
-      // Set end date to end of day (23:59:59) to include the entire end date
-      end.setHours(23, 59, 59, 999)
-      
-      where.date = {
-        gte: start,
-        lte: end
+    if (startDate || endDate) {
+      const dateFilter: { gte?: Date; lte?: Date } = {}
+
+      if (startDate) {
+        const [startYear, startMonth, startDay] = startDate.split('-').map(Number)
+        dateFilter.gte = new Date(Date.UTC(startYear, startMonth - 1, startDay))
       }
+
+      if (endDate) {
+        const [endYear, endMonth, endDay] = endDate.split('-').map(Number)
+        dateFilter.lte = new Date(Date.UTC(endYear, endMonth - 1, endDay))
+      }
+
+      where.date = dateFilter
     }
 
     const bills = await prisma.bill.findMany({
